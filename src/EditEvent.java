@@ -10,80 +10,85 @@ public class EditEvent {
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
     public static void editing(List<Event> events) {
-        if (events.isEmpty()) {
-            System.out.println("Нет мероприятий.");
-            return;
-        }
-
-
-        System.out.println("Текущие мероприятия:");
-        events.forEach(System.out::println);
-
-        System.out.print("Введите ID мероприятия для редактирования: \n ");
-        int id = scanner.nextInt();
-        scanner.nextLine();
-
-        Optional<Event> eventOpt = events.stream()
-                .filter(e -> e.getId() == id)
-                .findFirst();
-
-        if (eventOpt.isEmpty()) {
-            System.out.println("Мероприятие с ID " + id + " не найдено.");
-            return;
-        }
-
-        Event event = eventOpt.get();
-
-        // Редактирование названия
-        System.out.println("Текущее название: " + event.getName());
-        System.out.print("Введите новое название или нажмите Enter, чтобы оставить как есть: \n");
-
-        String newName = scanner.nextLine().trim();
-        if (!newName.isEmpty()) {
-            event.setName(newName);
-        }
-
-        // Редактирование даты и времени
         while (true) {
-            System.out.print("Введите новую дату и время в формате 'dd.mm.yyyy HH:mm' (или 'отмена' для пропуска): \n ");
-            String input = scanner.nextLine().trim();
+            System.out.println("Текущие мероприятия:");
+            events.forEach(System.out::println);
 
-            if (input.equalsIgnoreCase("отмена")) {
-                break;
+            String idStr = readLine("Введите ID мероприятия для редактирования (0 — выход): ");
+            if (idStr.equals("0")) {
+                System.out.println("Выход из режима редактирования.");
+                return;
             }
 
+            int id;
             try {
-                LocalDateTime newDateTime = LocalDateTime.parse(input, FORMATTER);
-                event.setLocalDateTime(newDateTime);
-                break;
-            } catch (Exception e) {
-                System.out.println("Неверный формат. Пример: 10.11.2025 15:30");
+                id = Integer.parseInt(idStr);
+            } catch (NumberFormatException e) {
+                System.out.println("Неверный ID. Ожидалось целое число.");
+                continue;
             }
-        }
 
+            Optional<Event> eventOpt = events.stream()
+                    .filter(e -> e.getId() == id)
+                    .findFirst();
 
+            if (eventOpt.isEmpty()) {
+                System.out.println("Мероприятие с ID " + id + " не найдено.");
+                continue;
+            }
 
+            Event event = eventOpt.get();
 
-        System.out.print("Введите новое количество участников (Enter — пропустить): \n");
+            // Редактирование названия
+            String newName = readLine("Текущее название: " + event.getName() +
+                    "\nВведите новое название или Enter, чтобы оставить: ");
+            if (!newName.isEmpty()) {
+                event.setName(newName);
+            }
 
-        String newCount = scanner.nextLine().trim();
-
-        if (!newCount.isEmpty()) {
-            try {
-                int count = Integer.parseInt(newCount);
-                if (count >= 0) {
-                    event.setCountParticipants(count);
+            // Редактирование даты
+            while (true) {
+                String input = readLine("Новая дата (dd.MM.yyyy HH:mm) или 'отмена': ");
+                if (input.equalsIgnoreCase("отмена")) {
+                    break;
                 }
-            } catch (NumberFormatException ignored) {
-                System.out.println("Неверное число.");
+                try {
+                    LocalDateTime newDateTime = LocalDateTime.parse(input, FORMATTER);
+                    event.setLocalDateTime(newDateTime);
+                    break;
+                } catch (Exception e) {
+                    System.out.println("Неверный формат. Пример: 10.11.2025 15:30");
+                }
             }
-        }
 
-        System.out.println("Введите новый адрес мероприятия (Enter — пропустить): \n");
-        String place = scanner.nextLine().trim();
-        if(!place.isEmpty()){
-            event.setAddress(place);
+            // Редактирование количества участников
+            String newCount = readLine("Новое количество участников (Enter — пропустить): ");
+            if (!newCount.isEmpty()) {
+                try {
+                    int count = Integer.parseInt(newCount);
+                    if (count >= 0) {
+                        event.setCountParticipants(count);
+                    } else {
+                        System.out.println("Количество не может быть отрицательным.");
+                    }
+                } catch (NumberFormatException e) {
+                    System.out.println("Неверное число.");
+                }
+            }
+
+            // Редактирование адреса
+            String newAddress = readLine("Новый адрес (Enter — пропустить): ");
+            if (!newAddress.isEmpty()) {
+                event.setAddress(newAddress);
+            }
+
+            System.out.println("Мероприятие обновлено!");
+            System.out.println(event);
         }
-        events.forEach(System.out::println);
+    }
+
+    private static String readLine(String prompt) {
+        System.out.print(prompt + "\n> ");
+        return scanner.nextLine().trim();
     }
 }
